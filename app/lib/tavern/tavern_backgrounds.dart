@@ -74,7 +74,7 @@ class TavernChatBackground extends Notifier<CustomWallpaper?> {
   /// How the picture sits: blur, the contrast guard and the tone are the same
   /// numbers the app's own wallpaper keeps (CustomWallpaper), per chat here.
   /// Nothing happens before a picture is chosen.
-  Future<void> setLook({double? blur, bool? guard, double? lighten, double? dim}) async {
+  Future<void> setLook({double? blur, bool? guard, double? lighten, double? dim, double? brighten}) async {
     final current = state;
     if (current == null) return;
     await _store(
@@ -83,6 +83,7 @@ class TavernChatBackground extends Notifier<CustomWallpaper?> {
         guard: guard,
         lighten: lighten?.clamp(0.0, 1.0),
         dim: dim?.clamp(0.0, 1.0),
+        brighten: brighten?.clamp(0.0, 1.0),
       ),
     );
   }

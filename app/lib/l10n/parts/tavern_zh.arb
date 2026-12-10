@@ -584,6 +584,7 @@
   "tavernBackgroundBlur": "背景模糊",
   "tavernBackgroundDim": "压暗",
   "tavernBackgroundLighten": "提亮",
+  "tavernBackgroundBrighten": "提亮",
   "tavernBackgroundGuard": "自动保证文字清晰",
   "tavernBackgroundGuardHint": "关掉后画面只按模糊和明暗显示",
   "tavernHeaderAvatar": "对话顶栏显示角色头像",

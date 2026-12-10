@@ -584,6 +584,7 @@
   "tavernBackgroundBlur": "Background blur",
   "tavernBackgroundDim": "Dim",
   "tavernBackgroundLighten": "Lighten",
+  "tavernBackgroundBrighten": "Brighten",
   "tavernBackgroundGuard": "Keep text readable",
   "tavernBackgroundGuardHint": "Off: only blur and the tone apply",
   "tavernHeaderAvatar": "Show the character's face in the chat header",

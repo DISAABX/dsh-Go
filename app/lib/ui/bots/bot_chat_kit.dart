@@ -52,6 +52,7 @@ class BotChatHeader extends StatelessWidget {
     this.action,
     this.faceDiameter = faceSize,
     this.showFace = true,
+    this.pillHeight = key44,
   });
 
   final Widget face;
@@ -61,6 +62,9 @@ class BotChatHeader extends StatelessWidget {
 
   /// False: the title starts where the face would have been (酒馆's setting).
   final bool showFace;
+
+  /// The title pill's height; [key44] unless a bigger face needs the room.
+  final double pillHeight;
   final String title;
   final String status;
   final StatusTone tone;
@@ -93,7 +97,7 @@ class BotChatHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final dsh = DshColors.of(context);
     final top = MediaQuery.paddingOf(context).top;
-    final faceInset = (key44 - faceDiameter) / 2;
+    final faceInset = (pillHeight - faceDiameter) / 2;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -135,7 +139,7 @@ class BotChatHeader extends StatelessWidget {
                           grouped: true,
                           onTap: onDetails,
                           child: ConstrainedBox(
-                            constraints: const BoxConstraints(minHeight: key44),
+                            constraints: BoxConstraints(minHeight: pillHeight),
                             child: Padding(
                               padding: EdgeInsets.only(left: showFace ? faceInset : 16, right: 16),
                               child: Row(
@@ -147,7 +151,7 @@ class BotChatHeader extends StatelessWidget {
                                       dimension: faceDiameter,
                                       child: face,
                                     ),
-                                    const SizedBox(width: 8),
+                                    const SizedBox(width: 6),
                                   ],
                                   Flexible(
                                     child: SmoothSize(

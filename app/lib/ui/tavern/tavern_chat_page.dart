@@ -2168,7 +2168,8 @@ class _TavernChatPageState extends ConsumerState<TavernChatPage> {
             face: ClipOval(
               child: TavernPortrait(name: name, path: character?.avatarPath, radius: 0, initialSize: 16),
             ),
-            faceDiameter: 44,
+            faceDiameter: 48,
+            pillHeight: 52,
             showFace: ref.watch(tavernSettingsProvider.select((s) => s.headerAvatar)),
             title: name,
             status: status,

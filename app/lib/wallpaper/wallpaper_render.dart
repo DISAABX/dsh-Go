@@ -105,6 +105,9 @@ abstract final class WallpaperBake {
   /// The most the tone sliders lay over the picture (at 100%).
   static const maxTone = 0.8;
 
+  /// The most white the brighten slider lays over the picture (at 100%).
+  static const maxBrighten = 0.6;
+
   /// Pictures are decoded no larger than this on the long side ([lightDecodeSide] when
   /// lightweight).
   static const decodeSide = 4096;
@@ -193,8 +196,13 @@ class WallpaperRenderer {
     if (source == null) return null;
     final look = frame.look;
     final tone = w.toneFor(look.brightness).clamp(0.0, 1.0) * WallpaperBake.maxTone;
-    if (!w.guard || moving) return _soften(source, w, frame, outW, outH, sigma * k, tone: tone);
-    final soft = await _soften(source, w, frame, outW, outH, sigma * k);
+    final brighten = w.brighten.clamp(0.0, 1.0) * WallpaperBake.maxBrighten;
+    if (!w.guard || moving) {
+      return _soften(source, w, frame, outW, outH, sigma * k, tone: tone, brighten: brighten);
+    }
+    // Brightening comes before the contrast mask, so the mask only takes back
+    // what the text actually needs.
+    final soft = await _soften(source, w, frame, outW, outH, sigma * k, brighten: brighten);
     try {
       final data = await soft.toByteData(format: ui.ImageByteFormat.rawRgba);
       if (data == null) return null;
@@ -277,6 +285,7 @@ class WallpaperRenderer {
     int outH,
     double sigmaPx, {
     double tone = 0,
+    double brighten = 0,
   }) async {
     final recorder = ui.PictureRecorder();
     final canvas = Canvas(recorder);
@@ -298,6 +307,9 @@ class WallpaperRenderer {
     // stretches the picture's own last pixels where it ends.
     if (sigmaPx > 0) paint.imageFilter = ui.ImageFilter.blur(sigmaX: sigmaPx, sigmaY: sigmaPx);
     canvas.drawImageRect(source, src, dst, paint);
+    if (brighten > 0) {
+      canvas.drawRect(out, Paint()..color = Color.fromRGBO(255, 255, 255, brighten));
+    }
     if (tone > 0) {
       canvas.drawRect(
         out,

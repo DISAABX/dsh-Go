@@ -376,6 +376,13 @@ class _Session extends ConsumerWidget {
                 value: darkPage ? scene.dim : scene.lighten,
                 onChanged: (v) => unawaited(background.setLook(dim: darkPage ? v : null, lighten: darkPage ? null : v)),
               ),
+              if (darkPage)
+                _LookSlider(
+                  key: const ValueKey('tavern-chat-background-brighten'),
+                  title: l10n.tavernBackgroundBrighten,
+                  value: scene.brighten,
+                  onChanged: (v) => unawaited(background.setLook(brighten: v)),
+                ),
               SettingsSwitchTile(
                 key: const ValueKey('tavern-chat-background-guard'),
                 title: l10n.tavernBackgroundGuard,

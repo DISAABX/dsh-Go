@@ -28,6 +28,7 @@ class CustomWallpaper {
     this.blur = defaultBlur,
     this.lighten = defaultLighten,
     this.dim = defaultDim,
+    this.brighten = 0,
     this.guard = true,
     this.animated = false,
     this.play = true,
@@ -76,6 +77,10 @@ class CustomWallpaper {
   /// mode ([dim]). With [guard], text keeps its contrast whatever these say ([WallpaperLook]).
   final double lighten;
   final double dim;
+
+  /// 0–1: white laid over the picture, for a picture the page has darkened too
+  /// much — the only way up in dark mode, where the tone slider can only dim.
+  final double brighten;
 
   /// The picture is calmed wherever text would lose contrast, and faint text colours move for
   /// it. Off: [blur], [lighten] and [dim] are all that happens to it; at 0, the picture itself.
@@ -140,6 +145,7 @@ class CustomWallpaper {
     double? blur,
     double? lighten,
     double? dim,
+    double? brighten,
     bool? guard,
     bool? play,
     bool? on,
@@ -155,6 +161,7 @@ class CustomWallpaper {
     blur: blur ?? this.blur,
     lighten: lighten ?? this.lighten,
     dim: dim ?? this.dim,
+    brighten: brighten ?? this.brighten,
     guard: guard ?? this.guard,
     animated: animated,
     play: play ?? this.play,
@@ -186,6 +193,7 @@ class CustomWallpaper {
     blur: blur,
     lighten: lighten,
     dim: dim,
+    brighten: brighten,
     guard: guard,
     animated: animated,
     play: play,
@@ -204,6 +212,7 @@ class CustomWallpaper {
     'blur': blur,
     'lighten': lighten,
     'dim': dim,
+    if (brighten != 0) 'brighten': brighten,
     'guard': guard,
     'animated': animated,
     'play': play,
@@ -236,6 +245,7 @@ class CustomWallpaper {
       blur: unit(raw['blur'], defaultBlur),
       lighten: unit(raw['lighten'], defaultLighten),
       dim: unit(raw['dim'], defaultDim),
+      brighten: unit(raw['brighten'], 0),
       guard: raw['guard'] != false,
       animated: raw['animated'] == true,
       play: raw['play'] != false,
@@ -298,6 +308,7 @@ class CustomWallpaper {
       other.blur == blur &&
       other.lighten == lighten &&
       other.dim == dim &&
+      other.brighten == brighten &&
       other.guard == guard &&
       other.animated == animated &&
       other.play == play &&
@@ -318,6 +329,7 @@ class CustomWallpaper {
     blur,
     lighten,
     dim,
+    brighten,
     guard,
     animated,
     play,
