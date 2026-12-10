@@ -34,6 +34,11 @@ jobs:
           channel: stable
           cache: true
 
+      # Strings live in lib/l10n/parts; the merged app_*.arb are inputs to
+      # gen-l10n. Merging here keeps the fork's own parts authoritative.
+      - name: Merge l10n parts
+        run: python3 app/tool/l10n_merge.py --no-gen
+
       - name: Resolve packages
         working-directory: app
         run: flutter pub get
@@ -51,7 +56,7 @@ jobs:
           set +e
           flutter analyze --no-fatal-infos > /tmp/analyze.log 2>&1
           status=$?
-          grep -E '^\s*(error|warning|info)' /tmp/analyze.log | head -60 | while IFS= read -r line; do
+          grep -E '^\s*(error|warning)' /tmp/analyze.log | head -60 | while IFS= read -r line; do
             echo "::error title=analyze::$line"
           done
           tail -20 /tmp/analyze.log

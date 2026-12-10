@@ -50,6 +50,10 @@ class DeferredTavern implements Tavern, TavernSPresetPageLifecycle {
       (await _ready).updateCharacterFields(characterId, fields);
 
   @override
+  Future<TavernCharacter> setCharacterAvatar(String characterId, Uint8List? png) async =>
+      (await _ready).setCharacterAvatar(characterId, png);
+
+  @override
   Stream<List<TavernPersona>> watchPersonas() => _stream((t) => t.watchPersonas());
 
   @override

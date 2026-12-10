@@ -120,6 +120,10 @@ class PreviewTavern implements Tavern, TavernPreview {
   };
 
   @override
+  Future<TavernCharacter> setCharacterAvatar(String characterId, Uint8List? png) async =>
+      throw UnsupportedError('The preview keeps the cards it was given.');
+
+  @override
   Future<TavernCharacter> updateCharacterFields(String characterId, Map<String, Object?> fields) async {
     final c = _characters[characterId];
     if (c == null) throw const TavernImportError('missing character');
