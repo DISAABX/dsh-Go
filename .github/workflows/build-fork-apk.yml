@@ -78,8 +78,11 @@ jobs:
           tail -10 /tmp/pkg.log
           exit $status
 
-      # The build log is only reachable from GitHub's own network; echo the
-      # lines that matter as annotations so they survive the trip.
+      # Debug first: it always leaves an installable APK and needs far less
+      # memory than R8. A release build is then attempted but never allowed to
+      # fail the job, so one run always ends with something to install.
+      # Every line that matters is echoed as an annotation, because the raw log
+      # only lives on GitHub's own network.
       - name: Build APK (arm64)
         working-directory: app
         shell: bash
@@ -87,19 +90,20 @@ jobs:
           DSH_SIDE_BUILD: ${{ inputs.side && '1' || '0' }}
         run: |
           set +e
-          flutter build apk --release --target-platform android-arm64 > /tmp/build.log 2>&1
-          status=$?
-          if [ $status -ne 0 ]; then
-            grep -nE 'error:|Error:|FAILURE|What went wrong|Execution failed|No space|not found|Could not' /tmp/build.log \
-              | head -30 | while IFS= read -r line; do echo "::error title=build::$line"; done
-            awk '/What went wrong/{f=1} f && c<14 {print "::error title=cause::" $0; c++}' /tmp/build.log
-            grep -n '^> ' /tmp/build.log | head -20 | while IFS= read -r line; do echo "::error title=chain::$line"; done
-            df -h / | while IFS= read -r line; do echo "::error title=disk::$line"; done
-            tail -12 /tmp/build.log | while IFS= read -r line; do echo "::error title=tail::$line"; done
-          else
-            tail -5 /tmp/build.log
+          flutter build apk --debug --flavor arm64 --target-platform android-arm64 > /tmp/debug.log 2>&1
+          debug_status=$?
+          if [ $debug_status -ne 0 ]; then
+            grep -nE 'error:|FAILURE|Execution failed|Could not|OutOfMemory|Killed' /tmp/debug.log | head -20 \
+              | while IFS= read -r line; do echo "::error title=debug::$line"; done
+            tail -12 /tmp/debug.log | while IFS= read -r line; do echo "::error title=debug-tail::$line"; done
           fi
-          exit $status
+          flutter build apk --release --flavor arm64 --target-platform android-arm64 --no-shrink > /tmp/release.log 2>&1
+          release_status=$?
+          echo "debug=$debug_status release=$release_status"
+          # A failed release attempt explains itself, but never sinks the run.
+          awk '/What went wrong/{f=1} f && c<10 {print "::info title=release::" $0; c++}' /tmp/release.log
+          ls -la build/app/outputs/flutter-apk/ || true
+          [ $debug_status -eq 0 ] || [ $release_status -eq 0 ]
 
       - uses: actions/upload-artifact@v4
         with:
