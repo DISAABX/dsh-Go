@@ -119,13 +119,19 @@ class _RuntimeSetupPageState extends ConsumerState<RuntimeSetupPage> {
       RuntimePhase.starting ||
       RuntimePhase.running ||
       RuntimePhase.stopping => _SetupView.done,
-      RuntimePhase.error => installedCurrent ? _SetupView.done : _SetupView.failed,
-      RuntimePhase.notInstalled =>
-        launchFailed
-            ? _SetupView.failed
-            : _asks && !_installRequested
-            ? _SetupView.choose
-            : _SetupView.waiting,
+      // A build that carries no runtime bundle cannot install one: the first
+      // run still offers the choice, so 和角色聊天 stays reachable instead of
+      // dead-ending on a failure that can never succeed.
+      RuntimePhase.error => installedCurrent
+          ? _SetupView.done
+          : _asks && widget.onTavern != null
+          ? _SetupView.choose
+          : _SetupView.failed,
+      RuntimePhase.notInstalled => launchFailed
+          ? (_asks && widget.onTavern != null ? _SetupView.choose : _SetupView.failed)
+          : _asks && !_installRequested
+          ? _SetupView.choose
+          : _SetupView.waiting,
     };
   }
 
