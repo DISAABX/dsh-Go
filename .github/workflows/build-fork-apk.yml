@@ -90,9 +90,12 @@ jobs:
           flutter build apk --release --target-platform android-arm64 > /tmp/build.log 2>&1
           status=$?
           if [ $status -ne 0 ]; then
-            grep -nE 'error:|Error:|FAILURE|What went wrong|Caused by|Execution failed|not found|Could not' /tmp/build.log \
-              | head -40 | while IFS= read -r line; do echo "::error title=build::$line"; done
-            tail -30 /tmp/build.log | while IFS= read -r line; do echo "::error title=tail::$line"; done
+            grep -nE 'error:|Error:|FAILURE|What went wrong|Execution failed|No space|not found|Could not' /tmp/build.log \
+              | head -30 | while IFS= read -r line; do echo "::error title=build::$line"; done
+            awk '/What went wrong/{f=1} f && c<14 {print "::error title=cause::" $0; c++}' /tmp/build.log
+            grep -n '^> ' /tmp/build.log | head -20 | while IFS= read -r line; do echo "::error title=chain::$line"; done
+            df -h / | while IFS= read -r line; do echo "::error title=disk::$line"; done
+            tail -12 /tmp/build.log | while IFS= read -r line; do echo "::error title=tail::$line"; done
           else
             tail -5 /tmp/build.log
           fi
