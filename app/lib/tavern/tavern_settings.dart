@@ -69,6 +69,7 @@ class TavernSettings {
     this.palette = TavernPalette.ember,
     this.textSpeed = TavernTextSpeed.normal,
     this.showUsage = true,
+    this.headerAvatar = true,
     this.cardTheme = true,
     this.novelIndent = true,
     this.islands = true,

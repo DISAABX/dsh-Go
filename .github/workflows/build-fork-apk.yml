@@ -62,6 +62,22 @@ jobs:
           tail -20 /tmp/analyze.log
           exit $status
 
+      # The tavern package compiles into the app, so its own findings matter
+      # too; same annotation channel so they are readable from here.
+      - name: Analyze tavern package
+        working-directory: packages/dsh_tavern
+        shell: bash
+        run: |
+          set +e
+          dart pub get > /tmp/pkg.log 2>&1
+          dart analyze >> /tmp/pkg.log 2>&1
+          status=$?
+          grep -E '^\s*(error|warning)' /tmp/pkg.log | head -60 | while IFS= read -r line; do
+            echo "::error title=tavern::$line"
+          done
+          tail -10 /tmp/pkg.log
+          exit $status
+
       - name: Build APK (arm64)
         working-directory: app
         env:

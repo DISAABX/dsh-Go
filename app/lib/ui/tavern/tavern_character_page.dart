@@ -591,3 +591,6 @@ class _Section extends StatelessWidget {
     );
   }
 }
+
+/// What the picture sheet answers.
+enum _PictureAction { pick, clear }
