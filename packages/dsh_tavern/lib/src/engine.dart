@@ -953,6 +953,24 @@ class TavernEngine implements Tavern, TavernSPresetLogApi, TavernSPresetPageLife
   });
 
   @override
+  Future<TavernCharacter> setCharacterAvatar(String characterId, Uint8List? png) => _operation(() {
+    if (_deletingCharacters.contains(characterId)) throw StateError('Character deletion is running.');
+    return _libraryOperation(() async {
+      final StoredCharacter stored;
+      if (png == null) {
+        stored = await _library.clearAvatar(characterId);
+      } else {
+        stored = await _library.setAvatar(characterId, png);
+      }
+      _characterCache = null;
+      _cacheCharacterRecord(characterId, stored);
+      _notifyLists();
+      final stats = _store.characterChatStats()[characterId];
+      return stored.toCharacter(chatCount: stats?.count ?? 0, lastChatAt: stats?.lastAt);
+    });
+  });
+
+  @override
   Future<TavernCharacter> addCharacterBookEntry(String characterId, Map<String, Object?> entry) => _operation(() {
     final captured = _captureBookEntry(entry);
     return _editCharacterBook(characterId, () => _library.addBookEntry(characterId, captured));

@@ -1,4 +1,5 @@
-// 舞台: the chat's side panel (docs/design/roleplay.md). Four pages: 本局 (what
+// 舞台: the chat's side panel (docs/design/roleplay-ui.md §2 layer 4, §8;
+// roleplay-agent.md §2–3; roleplay-roadmap.md §2). Four pages: 本局 (what
 // this chat runs on and looks like, and where else to go from it), 状态 (the
 // card's state: relations, numbers, things, the time and place), 导演 (the
 // director's notes and next beat) and 本回合 (what went into this turn:
@@ -161,7 +162,7 @@ class _TavernStagePanelState extends ConsumerState<TavernStagePanel> with Single
               name: widget.name,
               busy: widget.busy,
             ),
-            // The card's state, or what an older card's macros saved.
+            // The card's state (engine T17), or what an older card's macros saved.
             TavernStageTab.state => _StateView(
               key: const ValueKey('tavern-stage-state-view'),
               chatId: widget.chatId,
@@ -226,6 +227,8 @@ class _Session extends ConsumerWidget {
     final own = ref.watch(tavernChatLayoutProvider(chatId));
     final layout = ref.read(tavernChatLayoutProvider(chatId).notifier);
     final scene = ref.watch(tavernChatBackgroundProvider(chatId));
+    final background = ref.read(tavernChatBackgroundProvider(chatId).notifier);
+    final darkPage = Theme.of(context).brightness == Brightness.dark;
     final persona = ref.watch(tavernPersonaSelectionProvider(chatId)).value?.persona;
     final preset = ref.watch(tavernPresetSelectionProvider(chatId)).value;
     final presets = ref.watch(tavernPresetsProvider).value ?? const <TavernPresetSummary>[];
@@ -359,8 +362,29 @@ class _Session extends ConsumerWidget {
                 tinted: false,
                 title: l10n.tavernBackgroundRemove,
                 chevron: false,
-                onTap: () => unawaited(ref.read(tavernChatBackgroundProvider(chatId).notifier).remove()),
+                onTap: () => unawaited(background.remove()),
               ),
+            if (scene != null) ...[
+              _LookSlider(
+                key: const ValueKey('tavern-chat-background-blur'),
+                title: l10n.tavernBackgroundBlur,
+                value: scene.blur,
+                onChanged: (v) => unawaited(background.setLook(blur: v)),
+              ),
+              _LookSlider(
+                key: const ValueKey('tavern-chat-background-tone'),
+                title: darkPage ? l10n.tavernBackgroundDim : l10n.tavernBackgroundLighten,
+                value: darkPage ? scene.dim : scene.lighten,
+                onChanged: (v) => unawaited(background.setLook(dim: darkPage ? v : null, lighten: darkPage ? null : v)),
+              ),
+              SettingsSwitchTile(
+                key: const ValueKey('tavern-chat-background-guard'),
+                title: l10n.tavernBackgroundGuard,
+                subtitle: l10n.tavernBackgroundGuardHint,
+                value: scene.guard,
+                onChanged: (v) => unawaited(background.setLook(guard: v)),
+              ),
+            ],
           ],
         ),
         TavernAudioSection(chatId: chatId),
@@ -441,6 +465,34 @@ class _Session extends ConsumerWidget {
   }
 }
 
+/// A slider that keeps its own draft while the thumb is dragged: the value is
+/// written once, on release, so a drag doesn't rewrite preferences per frame.
+class _LookSlider extends StatefulWidget {
+  const _LookSlider({super.key, required this.title, required this.value, required this.onChanged});
+
+  final String title;
+  final double value;
+  final ValueChanged<double> onChanged;
+
+  @override
+  State<_LookSlider> createState() => _LookSliderState();
+}
+
+class _LookSliderState extends State<_LookSlider> {
+  double? _draft;
+
+  @override
+  Widget build(BuildContext context) => SettingsSliderTile(
+    title: widget.title,
+    value: _draft ?? widget.value,
+    onChanged: (value) => setState(() => _draft = value),
+    onChangeEnd: (value) {
+      setState(() => _draft = null);
+      widget.onChanged(value);
+    },
+  );
+}
+
 /// A picture from the gallery under [chatId]; says so when one can't be used.
 Future<void> chooseTavernBackground(BuildContext context, WidgetRef ref, String chatId) async {
   final l10n = context.l10n;
@@ -456,11 +508,11 @@ Future<void> chooseTavernBackground(BuildContext context, WidgetRef ref, String 
   if (text != null) messenger?.showBriefNotice(text);
 }
 
-/// 状态: the card's state as of the current message, or, for a card without
-/// one, what its macros saved. Each top-level value is a row; what changed this
-/// turn carries a mark (「+5」), what the card keeps from the model is folded
-/// like a spoiler, and a tap shows one whole and lets it be changed
-/// (docs/design/roleplay.md).
+/// 状态 (engine T17): the card's state as of the current message, or, for a
+/// card without one, what its macros saved. Each top-level value is a row;
+/// what changed this turn carries a mark (「+5」), what the card keeps from the
+/// model is folded like a spoiler, and a tap shows one whole and lets it be
+/// changed (docs/design/roleplay-ui.md §8).
 /// The scripts [chosen] runs, in order, each with where it comes from; and
 /// what the engine passed over, as it says it.
 Future<void> _showChatScripts(BuildContext context, TavernChatScripts chosen) => showAppSheet<void>(
@@ -1148,7 +1200,8 @@ class _StateEntries extends StatelessWidget {
   }
 }
 
-/// 导演 (docs/design/roleplay.md): the director's latest word on this chat, followed live. Its beat for the next turn, three things
+/// 导演 (engine T18; docs/design/roleplay-agent.md §3): the director's latest
+/// word on this chat, followed live. Its beat for the next turn, three things
 /// you might do (a tap puts one in the box, never sends it), and its notes,
 /// folded as spoilers. It runs on its own every few turns once turned on for
 /// this chat, or once now on asking; either is one more model request.

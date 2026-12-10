@@ -1,12 +1,16 @@
-// A character (docs/design/roleplay.md): the picture and the chat to pick up
-// again on top; under it three tabs: 对话 (the greetings to start from, the chats so far), 设定 (what the
+// A character (docs/design/roleplay-ui.md §1): the picture and the chat to
+// pick up again on top; under it three tabs (docs/design/roleplay-roadmap.md
+// P1): 对话 (the greetings to start from, the chats so far), 设定 (what the
 // card says about itself) and 配置 (its lorebooks, Live2D, import report).
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:dsh_tavern/dsh_tavern.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image/image.dart' as img;
 
 import '../../l10n/l10n.dart';
 import '../../tavern/tavern_provider.dart';
@@ -92,6 +96,68 @@ class _TavernCharacterPageState extends ConsumerState<TavernCharacterPage> with 
     if (await deleteTavernCharacter(context, ref, character) && mounted) navigator.pop();
   }
 
+  /// A picture for this character: the sheet asks what to do, the picker gives
+  /// the file. The library keeps a PNG, so anything else is re-encoded here.
+  Future<void> _changePicture(TavernCharacter character) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final tavern = ref.read(tavernProvider);
+    final choice = await showAppSheet<_PictureAction>(
+      context,
+      builder: (sheet) => SafeArea(
+        top: false,
+        child: SheetGroup(
+          margin: kTavernSheetMargin,
+          children: [
+            SettingsTile(
+              key: const ValueKey('tavern-picture-pick'),
+              icon: AppIcons.image,
+              tinted: false,
+              title: l10n.tavernPickPicture,
+              onTap: () => Navigator.of(sheet).pop(_PictureAction.pick),
+            ),
+            if (character.avatarPath != null)
+              SettingsTile(
+                key: const ValueKey('tavern-picture-clear'),
+                icon: AppIcons.delete,
+                tinted: false,
+                danger: true,
+                title: l10n.tavernClearPicture,
+                onTap: () => Navigator.of(sheet).pop(_PictureAction.clear),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null) return;
+    try {
+      Uint8List? png;
+      if (choice == _PictureAction.pick) {
+        png = await _pickedPng();
+        if (png == null) return;
+      }
+      await tavern.setCharacterAvatar(character.id, png);
+      ref.invalidate(tavernCharacterDetailProvider(character.id));
+    } on Object {
+      messenger?.showSnackBar(SnackBar(content: Text(l10n.tavernPictureFailed)));
+    }
+  }
+
+  /// The picked picture as a PNG, at most 1024 on its longer side.
+  Future<Uint8List?> _pickedPng() async {
+    final file = (await FilePicker.pickFiles(type: FileType.image)).firstOrNull;
+    if (file == null) return null;
+    final decoded = img.decodeImage(await file.readAsBytes());
+    if (decoded == null) return null;
+    final long = decoded.width > decoded.height ? decoded.width : decoded.height;
+    final picture = long <= 1024
+        ? decoded
+        : decoded.width >= decoded.height
+        ? img.copyResize(decoded, width: 1024)
+        : img.copyResize(decoded, height: 1024);
+    return Uint8List.fromList(img.encodePng(picture));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -136,10 +202,19 @@ class _TavernCharacterPageState extends ConsumerState<TavernCharacterPage> with 
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
             child: Column(
               children: [
-                SizedBox(
-                  width: 168,
-                  height: 252,
-                  child: TavernPortrait(name: character.name, path: character.avatarPath, initialSize: 64),
+                GestureDetector(
+                  key: const ValueKey('tavern-character-picture'),
+                  onTap: () => unawaited(_changePicture(character)),
+                  child: SizedBox(
+                    width: 168,
+                    height: 252,
+                    child: TavernPortrait(name: character.name, path: character.avatarPath, initialSize: 64),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  l10n.tavernChangePicture,
+                  style: theme.textTheme.labelSmall?.copyWith(color: dsh.textTertiary),
                 ),
                 const SizedBox(height: 16),
                 Text(character.name, style: theme.textTheme.headlineSmall, textAlign: TextAlign.center),
@@ -287,7 +362,7 @@ class _TavernCharacterPageState extends ConsumerState<TavernCharacterPage> with 
                   // What its chats are told: books and packs.
                   SettingsSection(
                     children: [
-                      // Every card: one without a book starts one here.
+                      // Every card: one without a book starts one here (engine T16).
                       SettingsTile(
                         key: const ValueKey('tavern-lorebook'),
                         title: l10n.tavernLorebook,
@@ -517,3 +592,6 @@ class _Section extends StatelessWidget {
     );
   }
 }
+
+/// What the picture sheet answers.
+enum _PictureAction { pick, clear }

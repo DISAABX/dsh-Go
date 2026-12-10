@@ -50,9 +50,17 @@ class BotChatHeader extends StatelessWidget {
     required this.onDetails,
     this.scrolledUnder,
     this.action,
+    this.faceDiameter = faceSize,
+    this.showFace = true,
   });
 
   final Widget face;
+
+  /// The face's diameter inside the pill; [faceSize] unless a page asks for more.
+  final double faceDiameter;
+
+  /// False: the title starts where the face would have been (酒馆's setting).
+  final bool showFace;
   final String title;
   final String status;
   final StatusTone tone;
@@ -85,7 +93,7 @@ class BotChatHeader extends StatelessWidget {
     final theme = Theme.of(context);
     final dsh = DshColors.of(context);
     final top = MediaQuery.paddingOf(context).top;
-    final faceInset = (key44 - faceSize) / 2;
+    final faceInset = (key44 - faceDiameter) / 2;
     return Stack(
       clipBehavior: Clip.none,
       children: [
@@ -129,12 +137,18 @@ class BotChatHeader extends StatelessWidget {
                           child: ConstrainedBox(
                             constraints: const BoxConstraints(minHeight: key44),
                             child: Padding(
-                              padding: EdgeInsets.only(left: faceInset, right: 16),
+                              padding: EdgeInsets.only(left: showFace ? faceInset : 16, right: 16),
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  SizedBox.square(key: const ValueKey('bot-face'), dimension: faceSize, child: face),
-                                  const SizedBox(width: 8),
+                                  if (showFace) ...[
+                                    SizedBox.square(
+                                      key: const ValueKey('bot-face'),
+                                      dimension: faceDiameter,
+                                      child: face,
+                                    ),
+                                    const SizedBox(width: 8),
+                                  ],
                                   Flexible(
                                     child: SmoothSize(
                                       duration: AppMotion.of(context, AppMotion.standard),

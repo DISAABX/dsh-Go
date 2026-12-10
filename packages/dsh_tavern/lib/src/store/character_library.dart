@@ -435,6 +435,46 @@ class CharacterLibrary {
     // Neither a failed notification nor an unconfirmed rename restores a pointer.
   });
 
+  /// A picture from outside authoring: the same immutable `avatar-<sha>.png`
+  /// and library metadata [replaceAvatar] writes, without the CAS callback.
+  Future<StoredCharacter> setAvatar(String id, Uint8List png) async {
+    await replaceAvatar(id, png, prepare: (_) {});
+    final record = await read(id);
+    if (record == null) throw StateError('Unknown character: $id');
+    return record;
+  }
+
+  /// No picture: the name's first character stands in. The card file and the
+  /// imported picture stay as they are; only the library's choice changes.
+  Future<StoredCharacter> clearAvatar(String id) => _exclusive(() async {
+    _requireId(id);
+    _checkManagedWriter(id);
+    final before = await _readAvatar(id);
+    if (!before.metadata.snapshot.present) throw const TavernImportError('角色不存在。');
+    final original = before.metadata.snapshot;
+    final metadata =
+        jsonDecode(decodeAuthoringText(utf8.encode(original.identityText!)).text) as Map<String, Object?>;
+    final importedAtValue = metadata['importedAt'];
+    final importedAt = importedAtValue is String ? DateTime.tryParse(importedAtValue) : null;
+    if (importedAt == null) throw const TavernImportError('资料库导入时间无效。');
+    final document = const CardCodec().decodeAuthority(Uint8List.fromList(utf8.encode(original.rawText!)));
+    final cleared = StoredCharacter(id: id, card: TavernCard(json: document), importedAt: importedAt);
+    if (metadata.remove('avatar') == null) return cleared;
+    final after = AuthoringResourceSnapshot(
+      present: true,
+      rawText: original.rawText,
+      identityText: jsonEncode(metadata),
+    );
+    final directory = '${_characters.path}/$id';
+    final pending = File('$directory/library.json.writing');
+    await _invalidateSummary(id);
+    await pending.writeAsString(after.identityText!, flush: true);
+    await pending.rename('$directory/library.json');
+    _invalidateRuntimeCharacter(id);
+    await _writeSummary(_summarize(cleared));
+    return cleared;
+  });
+
   Future<void> _observeCharacter(String id) async {
     final owner = authority;
     if (owner != null) owner.observe('character:$id', await _readAuthoringResource(id));

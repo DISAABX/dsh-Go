@@ -17,7 +17,7 @@ const tavernAuxiliaryDeepSeek = 'deepseek';
 /// can be typed.
 const tavernModels = ['deepseek-flash', 'deepseek-v4-pro'];
 
-/// How a chat is laid out (docs/design/roleplay.md): bubbles, full
+/// How a chat is laid out (docs/design/roleplay-ui.md §4): bubbles, full
 /// width text under the speaker's name, or a stage with one paragraph at a
 /// time (视觉小说).
 enum TavernLayout { bubble, novel, visualNovel }
@@ -37,7 +37,7 @@ const tavernLineHeightRange = (min: 1.0, max: 3.0);
 /// an ST theme taken in (tavern_st_theme.dart); with none, 暖's.
 enum TavernPalette { plain, ember, ocean, rose, st }
 
-/// How fast 视觉小说 types out a page (docs/design/roleplay.md); 立即
+/// How fast 视觉小说 types out a page (docs/design/roleplay-ui.md §4); 立即
 /// shows each page whole.
 enum TavernTextSpeed {
   slow(16),
@@ -69,6 +69,7 @@ class TavernSettings {
     this.palette = TavernPalette.ember,
     this.textSpeed = TavernTextSpeed.normal,
     this.showUsage = true,
+    this.headerAvatar = true,
     this.cardTheme = true,
     this.novelIndent = true,
     this.islands = true,
@@ -103,6 +104,9 @@ class TavernSettings {
 
   /// A line of tokens under each reply, as the provider reported them.
   final bool showUsage;
+
+  /// 对话顶栏显示角色头像: the round face at the header's left end.
+  final bool headerAvatar;
 
   /// The card's own accent, name colours, layout and background
   /// (tavern_card_theme.dart); off, this page's settings everywhere.
@@ -169,6 +173,7 @@ class TavernSettings {
     TavernPalette? palette,
     TavernTextSpeed? textSpeed,
     bool? showUsage,
+    bool? headerAvatar,
     bool? cardTheme,
     bool? novelIndent,
     bool? islands,
@@ -189,6 +194,7 @@ class TavernSettings {
     palette: palette ?? this.palette,
     textSpeed: textSpeed ?? this.textSpeed,
     showUsage: showUsage ?? this.showUsage,
+    headerAvatar: headerAvatar ?? this.headerAvatar,
     cardTheme: cardTheme ?? this.cardTheme,
     novelIndent: novelIndent ?? this.novelIndent,
     islands: islands ?? this.islands,
@@ -215,6 +221,7 @@ class TavernSettingsController extends Notifier<TavernSettings> {
   static const paletteKey = 'tavern.palette';
   static const textSpeedKey = 'tavern.textSpeed';
   static const showUsageKey = 'tavern.showUsage';
+  static const headerAvatarKey = 'tavern.headerAvatar';
   static const cardThemeKey = 'tavern.cardTheme';
   static const novelIndentKey = 'tavern.novelIndent';
   static const islandsKey = 'tavern.islands';
@@ -254,6 +261,7 @@ class TavernSettingsController extends Notifier<TavernSettings> {
         palette: TavernPalette.values.asNameMap()[prefs.getString(paletteKey)] ?? TavernPalette.ember,
         textSpeed: TavernTextSpeed.values.asNameMap()[prefs.getString(textSpeedKey)] ?? TavernTextSpeed.normal,
         showUsage: prefs.getBool(showUsageKey) ?? true,
+        headerAvatar: prefs.getBool(headerAvatarKey) ?? true,
         cardTheme: prefs.getBool(cardThemeKey) ?? true,
         novelIndent: prefs.getBool(novelIndentKey) ?? true,
         islands: prefs.getBool(islandsKey) ?? true,
@@ -347,6 +355,12 @@ class TavernSettingsController extends Notifier<TavernSettings> {
   Future<void> setShowUsage(bool show) async {
     state = state.copyWith(showUsage: show);
     await _save((prefs) => prefs.setBool(showUsageKey, show));
+  }
+
+  /// 对话顶栏显示角色头像.
+  Future<void> setHeaderAvatar(bool show) async {
+    state = state.copyWith(headerAvatar: show);
+    await _save((prefs) => prefs.setBool(headerAvatarKey, show));
   }
 
   Future<void> setCardTheme(bool use) async {
@@ -449,8 +463,9 @@ final tavernChatLayoutProvider = NotifierProvider.autoDispose.family<TavernChatL
   TavernChatLayoutController.new,
 );
 
-/// How a character's chats render card output (渲染级别): as text, HTML in
-/// islands of its own within each message, or the whole story on one page (整页画布).
+/// How a character's chats show what the card writes (docs/design/
+/// roleplay-roadmap.md P1, 渲染级别): as text, HTML in islands of its own
+/// within each message, or the whole story on one page (整页画布).
 enum TavernRender { text, islands, canvas }
 
 /// A character's own [TavernRender], over 酒馆设置 › 显示; null follows those.

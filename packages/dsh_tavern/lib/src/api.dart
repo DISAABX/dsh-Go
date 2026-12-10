@@ -104,7 +104,7 @@ class TavernCharacter {
   /// `first_mes` first, then `alternate_greetings`.
   final List<String> greetings;
 
-  /// The card's own regex scripts and 酒馆助手 scripts (docs/design/roleplay.md).
+  /// The card's own regex scripts and 酒馆助手 scripts (roleplay-compat.md §6.1).
   final int regexCount;
   final int scriptCount;
   final bool hasLorebook;
@@ -489,7 +489,7 @@ class TavernModelConfig {
   final String model;
 
   /// DeepSeek's own API: ST's DeepSeek post-processing and `/beta` prefix
-  /// continuation (docs/design/roleplay.md). False: a plain OpenAI-compatible
+  /// continuation (roleplay-compat.md §3.4). False: a plain OpenAI-compatible
   /// endpoint.
   final bool deepseek;
   final bool thinking;
@@ -750,6 +750,11 @@ abstract interface class Tavern {
   /// seconds. An empty patch is a read. Missing characters throw
   /// [TavernImportError]. Existing messages keep their text and speaker names.
   Future<TavernCharacter> updateCharacterFields(String characterId, Map<String, Object?> fields);
+
+  /// Replaces this character's picture with [png] (a PNG), or with none when
+  /// null. Shelves, the chat header and the card face read it; the card file
+  /// keeps the image it was imported with. Existing chats keep their text.
+  Future<TavernCharacter> setCharacterAvatar(String characterId, Uint8List? png);
 
   /// Appends an entry to the card's V3 character_book, creating the book when
   /// absent. The library assigns an unused id; supplying an id is rejected.

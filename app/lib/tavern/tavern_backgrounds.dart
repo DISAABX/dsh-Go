@@ -1,5 +1,5 @@
 // A chat's background picture: the stage under its messages
-// (docs/design/roleplay.md, layer 1). Picked and kept the way the app's
+// (docs/design/roleplay-ui.md §2, layer 1). Picked and kept the way the app's
 // own wallpaper is (lib/wallpaper/wallpaper_import.dart), in a folder of the
 // tavern's own, and drawn the same way: softened, with the page's colour laid
 // over it wherever text would lose contrast (WallpaperBackdrop.scene). A card
@@ -69,6 +69,22 @@ class TavernChatBackground extends Notifier<CustomWallpaper?> {
     final previous = state;
     await _store(null);
     if (previous != null) await WallpaperImport.removeFile(previous.path);
+  }
+
+  /// How the picture sits: blur, the contrast guard and the tone are the same
+  /// numbers the app's own wallpaper keeps (CustomWallpaper), per chat here.
+  /// Nothing happens before a picture is chosen.
+  Future<void> setLook({double? blur, bool? guard, double? lighten, double? dim}) async {
+    final current = state;
+    if (current == null) return;
+    await _store(
+      current.copyWith(
+        blur: blur?.clamp(0.0, 1.0),
+        guard: guard,
+        lighten: lighten?.clamp(0.0, 1.0),
+        dim: dim?.clamp(0.0, 1.0),
+      ),
+    );
   }
 
   Future<void> _store(CustomWallpaper? picture) async {

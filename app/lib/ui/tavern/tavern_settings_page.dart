@@ -1,4 +1,4 @@
-// 酒馆设置 (docs/design/roleplay.md): 模型与连接, 生成, 工具, 显示,
+// 酒馆设置 (docs/design/roleplay-ui.md §1): 模型与连接, 生成, 工具, 显示,
 // 安全, 数据, 你.
 
 import 'dart:async';
@@ -206,6 +206,12 @@ List<Widget> tavernSettingsGroups(BuildContext context, WidgetRef ref) {
         selected: settings.textSpeed,
         onChanged: (speed) => unawaited(controller.setTextSpeed(speed)),
       ),
+      SettingsSwitchTile(
+        key: const ValueKey('tavern-header-avatar'),
+        title: l10n.tavernHeaderAvatar,
+        value: settings.headerAvatar,
+        onChanged: (show) => unawaited(controller.setHeaderAvatar(show)),
+      ),
       TavernNumberTile(
         key: const ValueKey('tavern-text-size'),
         icon: AppIcons.selectText,
@@ -398,7 +404,7 @@ List<Widget> tavernSettingsGroups(BuildContext context, WidgetRef ref) {
       ),
     ],
   );
-  // Full tavern ZIP backup/restore and storage usage.
+  // The whole tavern in one ZIP, and back (engine T24); and how much room it takes.
   final data = SettingsSection(
     key: const ValueKey('tavern-data'),
     title: l10n.tavernData,
