@@ -370,19 +370,19 @@ class _Session extends ConsumerWidget {
                 value: scene.blur,
                 onChanged: (v) => unawaited(background.setLook(blur: v)),
               ),
-              _LookSlider(
-                key: const ValueKey('tavern-chat-background-tone'),
-                title: darkPage ? l10n.tavernBackgroundDim : l10n.tavernBackgroundLighten,
-                value: darkPage ? scene.dim : scene.lighten,
-                onChanged: (v) => unawaited(background.setLook(dim: darkPage ? v : null, lighten: darkPage ? null : v)),
-              ),
               if (darkPage)
                 _LookSlider(
-                  key: const ValueKey('tavern-chat-background-brighten'),
-                  title: l10n.tavernBackgroundBrighten,
-                  value: scene.brighten,
-                  onChanged: (v) => unawaited(background.setLook(brighten: v)),
+                  key: const ValueKey('tavern-chat-background-tone'),
+                  title: l10n.tavernBackgroundDim,
+                  value: scene.dim,
+                  onChanged: (v) => unawaited(background.setLook(dim: v)),
                 ),
+              _LookSlider(
+                key: const ValueKey('tavern-chat-background-brighten'),
+                title: l10n.tavernBackgroundBrighten,
+                value: scene.brighten,
+                onChanged: (v) => unawaited(background.setLook(brighten: v)),
+              ),
               SettingsSwitchTile(
                 key: const ValueKey('tavern-chat-background-guard'),
                 title: l10n.tavernBackgroundGuard,
@@ -491,7 +491,10 @@ class _LookSliderState extends State<_LookSlider> {
   Widget build(BuildContext context) => SettingsSliderTile(
     title: widget.title,
     value: _draft ?? widget.value,
-    onChanged: (value) => setState(() => _draft = value),
+    onChanged: (value) {
+      setState(() => _draft = value);
+      widget.onChanged(value);
+    },
     onChangeEnd: (value) {
       setState(() => _draft = null);
       widget.onChanged(value);
