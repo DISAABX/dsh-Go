@@ -42,9 +42,20 @@ jobs:
         working-directory: app
         run: flutter gen-l10n
 
+      # Every analyze finding is echoed as a check annotation: the plain log is
+      # not reachable from every network, annotations are.
       - name: Analyze
         working-directory: app
-        run: flutter analyze --no-fatal-infos
+        shell: bash
+        run: |
+          set +e
+          flutter analyze --no-fatal-infos > /tmp/analyze.log 2>&1
+          status=$?
+          grep -E '^\s*(error|warning|info)' /tmp/analyze.log | head -60 | while IFS= read -r line; do
+            echo "::error title=analyze::$line"
+          done
+          tail -20 /tmp/analyze.log
+          exit $status
 
       - name: Build APK (arm64)
         working-directory: app
